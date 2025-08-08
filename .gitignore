@@ -1,0 +1,7 @@
+# IDEs
+/.idea
+/.vscode
+
+# Build & dependencies
+**/charts/*
+**/*.tgz

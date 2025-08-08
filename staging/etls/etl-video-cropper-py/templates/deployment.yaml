@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-world
+  namespace: orn-platform
+  labels:
+    oriane.xyz/environment: "staging"
+    oriane.xyz/department: "processor"
+    oriane.xyz/app-scope: "etl-video-cropper"
+  annotations:
+    oriane.xyz/maintainer: "orn-processor-team"
+    oriane.xyz/declaration: "https://todo.git"
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: hello-world
+  template:
+    metadata:
+      labels:
+        app: hello-world
+    spec:
+      containers:
+        - name: hello-world
+          image: busybox
+          args:
+            - /bin/sh
+            - -c
+            - "echo Hello World!; sleep 10"
+          env:
+            - name: RABBITMQ_HOST
+              value: "amqp://rabbitmq.orn-platform.svc.cluster.local:5672"
+            - name: RABBITMQ_USER
+              value: oriane
+            - name: RABBITMQ_PASSWORD
+              value: oriane
