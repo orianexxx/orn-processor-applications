@@ -1,0 +1,13 @@
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: video-to-frames-trigger-authentication
+  namespace: orn-processor
+spec:
+  secretTargetRef:
+    - parameter: username
+      name: {{ .Chart.Name | quote }}
+      key: {{ .Values.env.secretKeys.rabbitmq_username | quote }}
+    - parameter: password
+      name: {{ .Chart.Name | quote }}
+      key: {{ .Values.env.secretKeys.rabbitmq_password | quote }}

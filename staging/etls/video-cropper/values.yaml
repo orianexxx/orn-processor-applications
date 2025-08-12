@@ -1,0 +1,11 @@
+env:
+  rabbitmq_host: "rabbitmq.orn-platform.svc.cluster.local"
+  rabbitmq_port: "5672"
+  rabbitmq_vhost: "/processor"
+  rabbitmq_protocol: "amqp"
+  rabbitmq_queue: "video-cropper"
+  secretKeys:
+    rabbitmq_username: "RABBITMQ_USERNAME"
+    rabbitmq_password: "RABBITMQ_PASSWORD"
+    aws_access_key_id: "AWS_ACCESS_KEY_ID"
+    aws_secret_access_key: "AWS_SECRET_ACCESS_KEY"

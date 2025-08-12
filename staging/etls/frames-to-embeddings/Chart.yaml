@@ -1,0 +1,5 @@
+apiVersion: v2
+name: orn-processor-application-etl-frames-to-embeddings
+description: ETL frames to embeddings
+type: application
+version: 0.1.0

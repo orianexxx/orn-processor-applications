@@ -1,0 +1,5 @@
+apiVersion: v2
+name: orn-processor-application-etl-video-to-frames
+description: ETL video to frames
+type: application
+version: 0.1.0

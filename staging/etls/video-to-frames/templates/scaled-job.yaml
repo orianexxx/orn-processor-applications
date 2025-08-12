@@ -1,0 +1,77 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledJob
+metadata:
+  name: video-to-frames-scaledjob
+  namespace: orn-processor
+spec:
+  jobTargetRef:
+    parallelism: 1
+    completions: 1
+    backoffLimit: 0
+    template:
+      metadata:
+        labels:
+          oriane.xyz/environment: "staging"
+          oriane.xyz/department: "processor"
+          oriane.xyz/app-scope: "etls"
+          oriane.xyz/pod: "video-to-frames"
+        annotations:
+          oriane.xyz/maintainer: "orn-processor-team"
+          oriane.xyz/declaration: "https://todo.git"
+      spec:
+        restartPolicy: Never
+        containers:
+          - name: video-to-frames
+            image: 509399609859.dkr.ecr.us-east-1.amazonaws.com/orn-etl-video-to-frames-py
+            resources:
+              requests:
+                cpu: "500m"
+                memory: "512Mi"
+              limits:
+                cpu: "2"
+                memory: "2Gi"
+            env:
+              - name: RABBITMQ_HOST
+                value: {{ .Values.env.rabbitmq_host | quote }}
+              - name: RABBITMQ_PORT
+                value: {{ .Values.env.rabbitmq_port | quote }}
+              - name: RABBITMQ_VHOST
+                value: {{ .Values.env.rabbitmq_vhost | quote }}
+              - name: RABBITMQ_PROTOCOL
+                value: {{ .Values.env.rabbitmq_protocol | quote }}
+              - name: RABBITMQ_USERNAME
+                valueFrom:
+                  secretKeyRef:
+                    name: {{ .Chart.Name | quote }}
+                    key: {{ .Values.env.secretKeys.rabbitmq_username | quote }}
+              - name: RABBITMQ_PASSWORD
+                valueFrom:
+                  secretKeyRef:
+                    name: {{ .Chart.Name | quote }}
+                    key: {{ .Values.env.secretKeys.rabbitmq_password | quote }}
+              - name: RABBITMQ_QUEUE
+                value: {{ .Values.env.rabbitmq_queue | quote }}
+              - name: AWS_ACCESS_KEY_ID
+                valueFrom:
+                  secretKeyRef:
+                    name: {{ .Chart.Name | quote }}
+                    key: {{ .Values.env.secretKeys.aws_access_key_id | quote }}
+              - name: AWS_SECRET_ACCESS_KEY
+                valueFrom:
+                  secretKeyRef:
+                    name: {{ .Chart.Name | quote }}
+                    key: {{ .Values.env.secretKeys.aws_secret_access_key | quote }}
+  pollingInterval: 5
+  successfulJobsHistoryLimit: 5
+  failedJobsHistoryLimit: 5
+  maxReplicaCount: 5
+  triggers:
+    - type: rabbitmq
+      metadata:
+        queueName: {{ .Values.env.rabbitmq_queue }}
+        host: "{{ .Values.env.rabbitmq_protocol }}://{{ .Values.env.rabbitmq_host }}:{{ .Values.env.rabbitmq_port}}/{{ .Values.env.rabbitmq_vhost }}"
+        username: {{ .Values.env.rabbitmq_username | quote }}
+        mode: QueueLength
+        value: "1"
+      authenticationRef:
+        name: video-to-frames-trigger-authentication
