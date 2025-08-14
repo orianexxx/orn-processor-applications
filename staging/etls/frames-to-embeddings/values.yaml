@@ -4,6 +4,11 @@ env:
   rabbitmq_vhost: "/processor"
   rabbitmq_protocol: "amqp"
   rabbitmq_queue: "frames-to-embeddings"
+  qdrant_host: "qdrant.db.admin.oriane.xyz"
+  qdrant_scheme: "https"
+  qdrant_port: "443"
+  qdrant_frames_collection: "watched_frames"
+  qdrant_videos_collection: "watched_videos"
   secretKeys:
     rabbitmq_username: "RABBITMQ_USERNAME"
     rabbitmq_password: "RABBITMQ_PASSWORD"

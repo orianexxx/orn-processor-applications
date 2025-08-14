@@ -20,16 +20,23 @@ spec:
           oriane.xyz/declaration: "https://todo.git"
       spec:
         restartPolicy: Never
+        tolerations:
+          - key: "node-pool"
+            operator: "Equal"
+            value: "large-cpu"
+            effect: "NoSchedule"
+        nodeSelector:
+          oriane.xyz/node-pool: large-cpu
         containers:
           - name: frames-to-embeddings
             image: 509399609859.dkr.ecr.us-east-1.amazonaws.com/orn-etl-frames-to-embeddings-py
             resources:
               requests:
-                cpu: "500m"
-                memory: "512Mi"
+                cpu: "7.5"
+                memory: "14Gi"
               limits:
-                cpu: "2"
-                memory: "2Gi"
+                cpu: "7.5"
+                memory: "14Gi"
             env:
               - name: RABBITMQ_HOST
                 value: {{ .Values.env.rabbitmq_host | quote }}
@@ -61,6 +68,16 @@ spec:
                   secretKeyRef:
                     name: {{ .Chart.Name | quote }}
                     key: {{ .Values.env.secretKeys.aws_secret_access_key | quote }}
+              - name: QDRANT_HOST
+                value: {{ .Values.env.qdrant_host | quote }}
+              - name: QDRANT_SCHEME
+                value: {{ .Values.env.qdrant_scheme | quote }}
+              - name: QDRANT_PORT
+                value: {{ .Values.env.qdrant_port | quote }}
+              - name: QDRANT_FRAMES_COLLECTION
+                value: {{ .Values.env.qdrant_frames_collection | quote }}
+              - name: QDRANT_VIDEO_COLLECTION
+                value: {{ .Values.env.qdrant_videos_collection | quote }}
   pollingInterval: 5
   successfulJobsHistoryLimit: 5
   failedJobsHistoryLimit: 5
@@ -70,7 +87,6 @@ spec:
       metadata:
         queueName: {{ .Values.env.rabbitmq_queue }}
         host: "{{ .Values.env.rabbitmq_protocol }}://{{ .Values.env.rabbitmq_host }}:{{ .Values.env.rabbitmq_port}}/{{ .Values.env.rabbitmq_vhost }}"
-        username: {{ .Values.env.rabbitmq_username | quote }}
         mode: QueueLength
         value: "1"
       authenticationRef:

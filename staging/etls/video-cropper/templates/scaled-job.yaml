@@ -51,6 +51,8 @@ spec:
                     key: {{ .Values.env.secretKeys.rabbitmq_password | quote }}
               - name: RABBITMQ_QUEUE
                 value: {{ .Values.env.rabbitmq_queue | quote }}
+              - name: RABBITMQ_NEXT_QUEUE
+                value: {{ .Values.env.rabbitmq_next_queue | quote }}
               - name: AWS_ACCESS_KEY_ID
                 valueFrom:
                   secretKeyRef:
@@ -64,13 +66,12 @@ spec:
   pollingInterval: 5
   successfulJobsHistoryLimit: 5
   failedJobsHistoryLimit: 5
-  maxReplicaCount: 5
+  maxReplicaCount: 50
   triggers:
     - type: rabbitmq
       metadata:
         queueName: {{ .Values.env.rabbitmq_queue }}
         host: "{{ .Values.env.rabbitmq_protocol }}://{{ .Values.env.rabbitmq_host }}:{{ .Values.env.rabbitmq_port}}/{{ .Values.env.rabbitmq_vhost }}"
-        username: {{ .Values.env.rabbitmq_username | quote }}
         mode: QueueLength
         value: "1"
       authenticationRef:

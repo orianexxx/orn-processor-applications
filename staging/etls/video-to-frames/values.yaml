@@ -4,6 +4,7 @@ env:
   rabbitmq_vhost: "/processor"
   rabbitmq_protocol: "amqp"
   rabbitmq_queue: "video-to-frames"
+  rabbitmq_next_queue: "frames-to-embeddings"
   secretKeys:
     rabbitmq_username: "RABBITMQ_USERNAME"
     rabbitmq_password: "RABBITMQ_PASSWORD"
