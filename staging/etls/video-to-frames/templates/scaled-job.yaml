@@ -20,6 +20,13 @@ spec:
           oriane.xyz/declaration: "https://todo.git"
       spec:
         restartPolicy: Never
+        tolerations:
+          - key: "node-pool"
+            operator: "Equal"
+            value: "medium-cpu"
+            effect: "NoSchedule"
+        nodeSelector:
+          oriane.xyz/node-pool: medium-cpu
         containers:
           - name: video-to-frames
             image: 509399609859.dkr.ecr.us-east-1.amazonaws.com/orn-etl-video-to-frames-py
