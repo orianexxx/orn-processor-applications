@@ -72,7 +72,7 @@ spec:
   pollingInterval: 5
   successfulJobsHistoryLimit: 5
   failedJobsHistoryLimit: 5
-  maxReplicaCount: 50
+  maxReplicaCount: 1000
   triggers:
     - type: rabbitmq
       metadata:
