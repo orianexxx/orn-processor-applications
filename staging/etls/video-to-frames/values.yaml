@@ -3,8 +3,11 @@ env:
   rabbitmq_port: "5672"
   rabbitmq_vhost: "/processor"
   rabbitmq_protocol: "amqp"
-  rabbitmq_queue: "video-to-frames"
-  rabbitmq_next_queue: "frames-to-embeddings"
+  rabbitmq_queue_name: "video-to-frames.q"
+  rabbitmq_dlq_exchange_name: "video-to-frames.dlx"
+  rabbitmq_dlq_exchange_routing_key: "video-to-frames"
+  rabbitmq_next_queue_exchange_name: "frames-to-embeddings.qx"
+  rabbitmq_next_queue_exchange_routing_key: "frames-to-embeddings"
   secretKeys:
     rabbitmq_username: "RABBITMQ_USERNAME"
     rabbitmq_password: "RABBITMQ_PASSWORD"

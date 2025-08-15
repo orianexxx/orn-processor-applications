@@ -3,8 +3,11 @@ env:
   rabbitmq_port: "5672"
   rabbitmq_vhost: "/processor"
   rabbitmq_protocol: "amqp"
-  rabbitmq_queue: "video-cropper"
-  rabbitmq_next_queue: "video-to-frames"
+  rabbitmq_queue_name: "video-cropper.q"
+  rabbitmq_dlq_exchange_name: "video-cropper.dlx"
+  rabbitmq_dlq_exchange_routing_key: "video-cropper"
+  rabbitmq_next_queue_exchange_name: "video-to-frames.qx"
+  rabbitmq_next_queue_exchange_routing_key: "video-to-frames"
   secretKeys:
     rabbitmq_username: "RABBITMQ_USERNAME"
     rabbitmq_password: "RABBITMQ_PASSWORD"

@@ -56,8 +56,12 @@ spec:
                   secretKeyRef:
                     name: {{ .Chart.Name | quote }}
                     key: {{ .Values.env.secretKeys.rabbitmq_password | quote }}
-              - name: RABBITMQ_QUEUE
-                value: {{ .Values.env.rabbitmq_queue | quote }}
+              - name: RABBITMQ_QUEUE_NAME
+                value: {{ .Values.env.rabbitmq_queue_name | quote }}
+              - name: RABBITMQ_DLQ_EXCHANGE_NAME
+                value: {{ .Values.env.rabbitmq_dlq_exchange_name | quote }}
+              - name: RABBITMQ_DLQ_EXCHANGE_ROUTING_KEY
+                value: {{ .Values.env.rabbitmq_dlq_exchange_routing_key | quote }}
               - name: AWS_ACCESS_KEY_ID
                 valueFrom:
                   secretKeyRef:
@@ -85,7 +89,7 @@ spec:
   triggers:
     - type: rabbitmq
       metadata:
-        queueName: {{ .Values.env.rabbitmq_queue }}
+        queueName: {{ .Values.env.rabbitmq_queue_name }}
         host: "{{ .Values.env.rabbitmq_protocol }}://{{ .Values.env.rabbitmq_host }}:{{ .Values.env.rabbitmq_port}}/{{ .Values.env.rabbitmq_vhost }}"
         mode: QueueLength
         value: "1"
