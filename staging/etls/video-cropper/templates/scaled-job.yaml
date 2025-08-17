@@ -3,6 +3,8 @@ kind: ScaledJob
 metadata:
   name: video-cropper-scaledjob
   namespace: orn-processor
+  annotations:
+    autoscaling.keda.sh/paused: "false"
 spec:
   jobTargetRef:
     parallelism: 1

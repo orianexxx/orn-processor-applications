@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: frames-to-embeddings-models-storage
+  namespace: orn-processor
+spec:
+  storageClassName: efs-delete
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 16Gi

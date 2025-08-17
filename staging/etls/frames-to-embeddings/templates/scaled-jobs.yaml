@@ -3,6 +3,8 @@ kind: ScaledJob
 metadata:
   name: frames-to-embeddings-scaledjob
   namespace: orn-processor
+  annotations:
+    autoscaling.keda.sh/paused: "false"
 spec:
   jobTargetRef:
     parallelism: 1
@@ -82,9 +84,22 @@ spec:
                 value: {{ .Values.env.qdrant_frames_collection | quote }}
               - name: QDRANT_VIDEO_COLLECTION
                 value: {{ .Values.env.qdrant_videos_collection | quote }}
+              - name: HF_HOME
+                value: /models
+              - name: HF_HUB_OFFLINE
+                value: "1"
+            volumeMounts:
+              - name: frames-to-embeddings-models-storage
+                mountPath: /models
+                readOnly: true
+        volumes:
+          - name: frames-to-embeddings-models-storage
+            persistentVolumeClaim:
+              claimName: frames-to-embeddings-models-storage
   pollingInterval: 5
   successfulJobsHistoryLimit: 5
   failedJobsHistoryLimit: 5
+  minReplicaCount: 0
   maxReplicaCount: 100
   triggers:
     - type: rabbitmq
@@ -95,3 +110,81 @@ spec:
         value: "1"
       authenticationRef:
         name: frames-to-embeddings-trigger-authentication
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledJob
+metadata:
+  name: frames-to-embeddings-models-downloader-scaledjob
+  namespace: orn-processor
+  annotations:
+    autoscaling.keda.sh/paused: "false"
+spec:
+  jobTargetRef:
+    parallelism: 1
+    completions: 1
+    backoffLimit: 0
+    template:
+      metadata:
+        labels:
+          oriane.xyz/environment: "staging"
+          oriane.xyz/department: "processor"
+          oriane.xyz/app-scope: "etls"
+          oriane.xyz/pod: "frames-to-embeddings-models-downloader"
+        annotations:
+          oriane.xyz/maintainer: "orn-processor-team"
+          oriane.xyz/declaration: "https://todo.git"
+      spec:
+        restartPolicy: Never
+        tolerations:
+          - key: "node-pool"
+            operator: "Equal"
+            value: "large-cpu"
+            effect: "NoSchedule"
+        nodeSelector:
+          oriane.xyz/node-pool: large-cpu
+        containers:
+          - name: frames-to-embeddings-models-downloader
+            image: python:3.11-slim
+            resources:
+              requests:
+                cpu: "4"
+                memory: "8Gi"
+              limits:
+                cpu: "4"
+                memory: "8Gi"
+            command:
+              - sh
+              - -c
+              - |
+                pip3 install transformers torch pillow einops timm torchvision
+                python3 -c "
+                AUTO_MODEL_NAME='jinaai/jina-clip-v2'
+                CLIP_MODEL_NAME='openai/clip-vit-base-patch32'
+                from transformers import AutoModel, AutoProcessor, CLIPModel, CLIPProcessor
+                AutoModel.from_pretrained(AUTO_MODEL_NAME, trust_remote_code=True)
+                AutoProcessor.from_pretrained(AUTO_MODEL_NAME, trust_remote_code=True)
+                CLIPModel.from_pretrained(CLIP_MODEL_NAME, trust_remote_code=True)
+                CLIPProcessor.from_pretrained(CLIP_MODEL_NAME, trust_remote_code=True)
+                "
+            env:
+              - name: HF_HOME
+                value: /models
+            volumeMounts:
+              - name: frames-to-embeddings-models-storage
+                mountPath: /models
+        volumes:
+          - name: frames-to-embeddings-models-storage
+            persistentVolumeClaim:
+              claimName: frames-to-embeddings-models-storage
+  pollingInterval: 60
+  successfulJobsHistoryLimit: 5
+  failedJobsHistoryLimit: 5
+  minReplicaCount: 0
+  maxReplicaCount: 1
+  triggers:
+    - type: cron
+      metadata:
+        timezone: Europe/Madrid
+        start: "0 3 * * *" # Launch between 3:00 AM
+        end: "1 3 * * *"   # and 3:01 AM
+        desiredReplicas: "1"
