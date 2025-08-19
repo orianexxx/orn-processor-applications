@@ -25,10 +25,10 @@ spec:
         tolerations:
           - key: "node-pool"
             operator: "Equal"
-            value: "medium-cpu"
+            value: "spot-medium-cpu"
             effect: "NoSchedule"
         nodeSelector:
-          oriane.xyz/node-pool: medium-cpu
+          oriane.xyz/node-pool: spot-medium-cpu
         containers:
           - name: video-cropper
             image: 509399609859.dkr.ecr.us-east-1.amazonaws.com/orn-etl-video-cropper-py

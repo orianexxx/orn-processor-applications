@@ -25,19 +25,19 @@ spec:
         tolerations:
           - key: "node-pool"
             operator: "Equal"
-            value: "large-cpu"
+            value: "spot-large-sm-gpu"
             effect: "NoSchedule"
         nodeSelector:
-          oriane.xyz/node-pool: large-cpu
+          oriane.xyz/node-pool: spot-large-sm-gpu
         containers:
           - name: frames-to-embeddings
             image: 509399609859.dkr.ecr.us-east-1.amazonaws.com/orn-etl-frames-to-embeddings-py
             resources:
               requests:
-                cpu: "7.5"
+                cpu: "3.5"
                 memory: "14Gi"
               limits:
-                cpu: "7.5"
+                cpu: "3.5"
                 memory: "14Gi"
             env:
               - name: RABBITMQ_HOST
