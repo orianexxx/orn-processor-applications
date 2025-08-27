@@ -226,8 +226,8 @@ spec:
                 # Test inference
                 dummy_img = Image.fromarray(np.zeros((image_size, image_size, color_channels), dtype=np.uint8))
                 pixel_values = image_processor([dummy_img], return_tensors="np")["pixel_values"]
-                pixel_values = dummy_input.cpu().numpy()
-                test_output = session.run(None, {"pixel_values": pixel_values})
+                pixel_values = pixel_values.half()
+                test_output = session.run(None, {"pixel_values": np.array(pixel_values)})
                 print("✅ Inference test run OK, output shape:", test_output[1].shape)
                 EOF
             env:
