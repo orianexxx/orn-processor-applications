@@ -88,6 +88,8 @@ spec:
                 value: /models
               - name: HF_HUB_OFFLINE
                 value: "1"
+              - name: MODEL_BATCH_SIZE
+                value: "128"
             volumeMounts:
               - name: frames-to-embeddings-models-storage
                 mountPath: /models
@@ -114,10 +116,10 @@ spec:
 apiVersion: keda.sh/v1alpha1
 kind: ScaledJob
 metadata:
-  name: frames-to-embeddings-models-downloader-scaledjob
+  name: frames-to-embeddings-models-builder-scaledjob
   namespace: orn-processor
   annotations:
-    autoscaling.keda.sh/paused: "false"
+    autoscaling.keda.sh/paused: "true"
 spec:
   jobTargetRef:
     parallelism: 1
@@ -129,7 +131,7 @@ spec:
           oriane.xyz/environment: "staging"
           oriane.xyz/department: "processor"
           oriane.xyz/app-scope: "etls"
-          oriane.xyz/pod: "frames-to-embeddings-models-downloader"
+          oriane.xyz/pod: "frames-to-embeddings-models-builder"
         annotations:
           oriane.xyz/maintainer: "orn-processor-team"
           oriane.xyz/declaration: "https://todo.git"
@@ -138,37 +140,107 @@ spec:
         tolerations:
           - key: "node-pool"
             operator: "Equal"
-            value: "large-cpu"
+            value: "spot-large-sm-gpu"
             effect: "NoSchedule"
         nodeSelector:
-          oriane.xyz/node-pool: large-cpu
+          oriane.xyz/node-pool: spot-large-sm-gpu
         containers:
-          - name: frames-to-embeddings-models-downloader
-            image: python:3.11-slim
+          - name: frames-to-embeddings-models-builder
+            image: nvcr.io/nvidia/tensorrt:25.06-py3
             resources:
               requests:
-                cpu: "4"
-                memory: "8Gi"
+                cpu: "3.5"
+                memory: "14Gi"
               limits:
-                cpu: "4"
-                memory: "8Gi"
+                cpu: "3.5"
+                memory: "14Gi"
             command:
               - sh
               - -c
               - |
-                pip3 install transformers torch pillow einops timm torchvision
-                python3 -c "
-                AUTO_MODEL_NAME='jinaai/jina-clip-v2'
-                CLIP_MODEL_NAME='openai/clip-vit-base-patch32'
-                from transformers import AutoModel, AutoProcessor, CLIPModel, CLIPProcessor
-                AutoModel.from_pretrained(AUTO_MODEL_NAME, trust_remote_code=True)
-                AutoProcessor.from_pretrained(AUTO_MODEL_NAME, trust_remote_code=True)
-                CLIPModel.from_pretrained(CLIP_MODEL_NAME, trust_remote_code=True)
-                CLIPProcessor.from_pretrained(CLIP_MODEL_NAME, trust_remote_code=True)
-                "
+                pip3 install transformers torch pillow einops timm torchvision numpy onnx onnxruntime-gpu
+                python3 - <<'EOF'
+                import torch
+                from transformers import CLIPVisionModel, AutoImageProcessor
+                import onnxruntime as ort
+                from PIL import Image
+                import numpy as np
+                import os
+
+                # Get environment variables
+                vision_model_name = os.environ["VISION_MODEL_NAME"]
+                orn_onnx_vision_model_name = os.environ["ORN_ONNX_VISION_MODEL_NAME"]
+                orn_onnx_models_path = os.environ["ORN_ONNX_MODELS_PATH"]
+                orn_trt_models_path = os.environ["ORN_TRT_MODELS_PATH"]
+
+                dtype = torch.float16
+                output_file = os.path.join(orn_onnx_models_path, orn_onnx_vision_model_name)
+
+                os.makedirs(orn_onnx_models_path, exist_ok=True)
+                os.makedirs(orn_trt_models_path, exist_ok=True)
+
+                device = "cuda" if torch.cuda.is_available() else "cpu"
+
+                # Load vision-only model
+                model = CLIPVisionModel.from_pretrained(vision_model_name, trust_remote_code=True, torch_dtype=dtype)
+                image_processor = AutoImageProcessor.from_pretrained(vision_model_name, trust_remote_code=True)
+                model.eval().to(device)
+
+                # Dummy input
+                dummy_input = torch.randn(1, 3, 512, 512, dtype=dtype, device=device)
+
+                # Export to ONNX
+                torch.onnx.export(
+                  model,
+                  dummy_input,
+                  output_file,
+                  input_names=["pixel_values"],
+                  output_names=["image_features"],
+                  opset_version=17,
+                  dynamic_axes={
+                    "pixel_values": {0: "batch_size", 2: "height", 3: "width"},
+                    "image_features": {0: "batch_size"}
+                  },
+                  do_constant_folding=True,
+                )
+                print(f"✅ ONNX model exported to {output_file}")
+
+                # Generate TensorRT runtime plan if TensorRT is available
+                max_batch = 32
+                color_channels = 3
+                image_size = 512
+                providers = [
+                  ("TensorrtExecutionProvider", {
+                    "trt_fp16_enable": True,
+                    "trt_engine_cache_enable": True,
+                    "trt_engine_cache_path": orn_trt_models_path,
+                    "trt_profile_min_shapes": f"pixel_values:1x{color_channels}x{image_size}x{image_size}",
+                    "trt_profile_opt_shapes": f"pixel_values:{max_batch}x{color_channels}x{image_size}x{image_size}",
+                    "trt_profile_max_shapes": f"pixel_values:{max_batch}x{color_channels}x{image_size}x{image_size}",
+                  }),
+                  "CUDAExecutionProvider",
+                  "CPUExecutionProvider"
+                ]
+                session = ort.InferenceSession(output_file, providers=providers)
+
+                # Test inference
+                dummy_img = Image.fromarray(np.zeros((image_size, image_size, color_channels), dtype=np.uint8))
+                pixel_values = image_processor([dummy_img], return_tensors="np")["pixel_values"]
+                pixel_values = dummy_input.cpu().numpy()
+                test_output = session.run(None, {"pixel_values": pixel_values})
+                print("✅ Inference test run OK, output shape:", test_output[1].shape)
+                EOF
             env:
               - name: HF_HOME
                 value: /models
+              - name: VISION_MODEL_NAME
+                value: jinaai/jina-clip-v2
+              - name: ORN_ONNX_VISION_MODEL_NAME
+                value: orn_jina_clip_vision_only_model_fp16.onnx
+              - name: ORN_ONNX_MODELS_PATH
+                value: /models/oriane/onnx
+              - name: ORN_TRT_MODELS_PATH
+                value: /models/oriane/trt
             volumeMounts:
               - name: frames-to-embeddings-models-storage
                 mountPath: /models
@@ -185,6 +257,6 @@ spec:
     - type: cron
       metadata:
         timezone: Europe/Madrid
-        start: "0 3 * * *" # Launch between 3:00 AM
-        end: "1 3 * * *"   # and 3:01 AM
+        start: "0 0 * * *" # Launch between 0:00 AM
+        end: "59 23 * * *" # and 23:59 PM
         desiredReplicas: "1"
