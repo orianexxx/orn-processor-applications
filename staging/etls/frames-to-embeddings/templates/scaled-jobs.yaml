@@ -40,6 +40,14 @@ spec:
                 cpu: "3.5"
                 memory: "14Gi"
             env:
+              - name: VISION_MODEL_NAME
+                value: jinaai/jina-clip-v2
+              - name: ORN_ONNX_VISION_MODEL_NAME
+                value: orn_jina_clip_vision_only_model_fp16.onnx
+              - name: ORN_ONNX_MODELS_PATH
+                value: /models/oriane/onnx
+              - name: ORN_TRT_MODELS_PATH
+                value: /models/oriane/trt
               - name: RABBITMQ_HOST
                 value: {{ .Values.env.rabbitmq_host | quote }}
               - name: RABBITMQ_PORT
@@ -88,8 +96,6 @@ spec:
                 value: /models
               - name: HF_HUB_OFFLINE
                 value: "1"
-              - name: MODEL_BATCH_SIZE
-                value: "128"
             volumeMounts:
               - name: frames-to-embeddings-models-storage
                 mountPath: /models
