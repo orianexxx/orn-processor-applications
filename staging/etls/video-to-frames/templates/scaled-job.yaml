@@ -34,11 +34,11 @@ spec:
             image: 509399609859.dkr.ecr.us-east-1.amazonaws.com/orn-etl-video-to-frames-py
             resources:
               requests:
-                cpu: "500m"
+                cpu: "450m" # 4 pods per 2vCPU node instance
                 memory: "512Mi"
               limits:
-                cpu: "2"
-                memory: "2Gi"
+                cpu: "1.8"
+                memory: "3Gi"
             env:
               - name: RABBITMQ_HOST
                 value: {{ .Values.env.rabbitmq_host | quote }}
