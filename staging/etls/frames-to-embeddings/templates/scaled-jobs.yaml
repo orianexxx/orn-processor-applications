@@ -108,7 +108,7 @@ spec:
   successfulJobsHistoryLimit: 5
   failedJobsHistoryLimit: 5
   minReplicaCount: 0
-  maxReplicaCount: 100
+  maxReplicaCount: 32 # Corresponding to 32 nodes (1 pod per node)
   triggers:
     - type: rabbitmq
       metadata:
